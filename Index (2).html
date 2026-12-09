@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>LOGIKELAS - Sistem Informasi & Manajemen Kelas</title>
+<meta name="claude:search" content="Aplikasi manajemen kelas untuk guru SD: dashboard harian, daftar hadir bulanan, daftar nilai per mata pelajaran, biodata siswa, jadwal dan piket, jurnal mengajar, serta bimbingan dan konseling. Mirip sistem informasi kelas berbasis Google Apps Script.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f3f6fb;--card:#fff;--tx:#1b2430;--mut:#667085;--pri:#0d6efd;--ln:#e4e9f1;--hd:#dbe8ff;--ok:#198754;--red:#dc3545;--yel:#ffc107;--cy:#0dcaf0}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#12161d;--card:#1b212b;--tx:#e6ebf2;--mut:#9aa6b8;--ln:#2d3646;--hd:#23324d}}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;font-family:"Segoe UI",system-ui,Roboto,sans-serif;background:var(--bg);color:var(--tx);min-height:100vh}
+header{background:var(--pri);color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;top:0;z-index:5}
+header b{font-size:20px;letter-spacing:.5px}header span{font-size:14px;opacity:.95}
+.wrap{display:flex;align-items:flex-start}
+nav{width:230px;flex:none;background:var(--card);min-height:calc(100vh - 54px);padding:14px 12px;position:sticky;top:54px}
+nav a{display:block;padding:10px 12px;border-radius:8px;color:var(--tx);cursor:pointer;margin-bottom:4px;font-size:15px}
+nav a.on{background:var(--pri);color:#fff;font-weight:600}
+main{flex:1;min-width:0;padding:22px}
+h1{margin:0 0 6px;font-size:28px}
+.top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;border-bottom:1px solid var(--ln);padding-bottom:12px;margin-bottom:16px}
+.card{background:var(--card);border-radius:10px;padding:18px;box-shadow:0 1px 4px #0001;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.grid .card{margin:0;border-left:4px solid var(--pri)}
+.g{border-color:var(--ok)!important}.y{border-color:var(--yel)!important}.c{border-color:var(--cy)!important}
+.card h3{margin:0 0 10px;font-size:18px;padding-bottom:8px;border-bottom:1px solid var(--ln)}
+.row{padding:7px 0;border-bottom:1px solid var(--ln)}
+.btn{border:0;border-radius:6px;padding:9px 16px;color:#fff;font-size:14px;cursor:pointer;background:var(--pri)}
+.btn.ok{background:var(--ok)}.btn.red{background:var(--red)}.btn.gr{background:#6c757d}
+select,input,textarea{padding:9px 10px;border:1px solid var(--ln);border-radius:6px;background:var(--card);color:var(--tx);font:inherit;max-width:100%}
+label{font-weight:600;font-size:14px;display:block;margin-bottom:5px}
+.f{display:flex;gap:14px;flex-wrap:wrap;align-items:end}
+.sc{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border:1px solid var(--ln);padding:7px 8px;text-align:center;white-space:nowrap}
+th{background:var(--hd)}td.l{text-align:left}
+tbody tr:nth-child(odd){background:#8881}
+td.at{cursor:pointer;user-select:none;min-width:34px}
+.stat{display:flex;gap:28px;justify-content:space-around;text-align:center;color:var(--mut)}
+.stat b{display:block;color:#fff;border-radius:5px;padding:4px 12px;font-size:18px;margin:0 auto 4px;width:max-content}
+.tt{text-align:center;margin:8px 0 16px}.tt h2{margin:0}.tt div{color:var(--mut)}
+.num{width:64px;padding:4px;text-align:center}
+.badge{display:inline-block;background:var(--pri);color:#fff;border-radius:6px;padding:6px 14px;font-weight:600;font-size:14px}
+.no{width:22px;height:22px;border-radius:5px;background:var(--pri);color:#fff;display:inline-block;text-align:center;font-size:13px;margin-right:8px}
+dialog{border:0;border-radius:10px;background:var(--card);color:var(--tx);padding:20px;max-width:440px;width:92%}
+dialog::backdrop{background:#0006}
+@media(max-width:780px){.wrap{flex-direction:column}nav{width:100%;min-height:0;position:static;display:flex;overflow-x:auto;gap:4px;padding:8px}nav a{white-space:nowrap;margin:0}header span{display:none}main{padding:14px;width:100%}}
+@media print{header,nav,.np{display:none!important}main{padding:0}.card{box-shadow:none}}
+</style>
+</head>
+<body>
+<header><b>▦ LOGIKELAS</b><span>Sistem Informasi &amp; Manajemen Kelas</span></header>
+<div class="wrap"><nav id="nav"></nav><main id="v"></main></div>
+<dialog id="dlg"></dialog>
+<script>
+const MENU=[["dash","Dashboard"],["struk","Struktur Organisasi"],["jadwal","Jadwal & Piket"],["bio","Biodata Siswa"],["hadir","Daftar Hadir"],["nilai","Daftar Nilai"],["jurnal","Jurnal Mengajar"],["bk","Bimbingan & Konseling"]];
+const HARI=["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"];
+const BLN=["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
+const MAPEL=["Matematika","Bahasa Indonesia","IPAS","Pendidikan Pancasila","Bahasa Inggris","Koding & AI"];
+const KOL=["Form. 1","Form. 2","Form. 3","Form. 4","Form. 5","Sumatif"];
+const nm=["Adif Ardiyansyah","Adrian Iqbal Pratama","Alan Aditya","Arka Afriza Alviano","Raihan Putra","Ragil Santoso","Edo Prakoso","Tama Wijaya","Salsa Maharani","Nadia Putri"];
+const seed=()=>({
+ sekolah:"SD NEGERI CONTOH",kelas:"6",ta:"2026 - 2027",
+ siswa:nm.map((n,i)=>({nama:n.toUpperCase(),nipd:String(1343+i),jk:i<8?"L":"P",nisn:String(140000000+i*7919321%9999999)})),
+ hadir:{},nilai:{},
+ jadwal:{1:["Matematika","Bahasa Indonesia","IPAS"],2:["Matematika","Pendidikan Pancasila","Koding & AI"],3:["Bahasa Indonesia","IPAS","Bahasa Inggris"],4:["Matematika","Bahasa Inggris","IPAS"],5:["Pendidikan Pancasila","Koding & AI"],6:[]},
+ piket:{1:["Raihan","Ragil","Edo","Tama"],2:["Salsa","Nadia","Alan","Adif"],3:["Arka","Adrian","Raihan","Salsa"],4:["Edo","Tama","Nadia","Ragil"],5:["Adif","Alan","Arka","Adrian"],6:[]},
+ jurnal:[],bk:[],
+ struktur:[["Ketua Kelas","Raihan"],["Wakil Ketua","Ragil"],["Sekretaris","Salsa"],["Bendahara","Nadia"],["Seksi Kebersihan","Edo"]]
+});
+let D;try{D=JSON.parse(localStorage.getItem("logikelas")||"null")}catch(e){}
+D=D||seed();
+const save=()=>{try{localStorage.setItem("logikelas",JSON.stringify(D))}catch(e){}};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const now=new Date();let tab=(location.hash||"#dash").slice(1);
+let bln=now.getMonth(),thn=now.getFullYear(),mp=MAPEL[0];
+const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const tgl=d=>HARI[d.getDay()]+", "+d.getDate()+" "+BLN[d.getMonth()]+" "+d.getFullYear();
+const head=t=>`<div class="tt"><h2>${t}</h2><div>${esc(D.sekolah)} - KELAS ${esc(D.kelas)}</div><div>TAHUN AJARAN ${esc(D.ta)}</div></div>`;
+
+function nav(){$("#nav").innerHTML=MENU.map(([k,t])=>`<a class="${k==tab?"on":""}" onclick="go('${k}')">${t}</a>`).join("")}
+function go(k){tab=k;location.hash=k;render()}
+function render(){nav();$("#v").innerHTML=(V[tab]||V.dash)();scrollTo(0,0)}
+window.onhashchange=()=>{const h=location.hash.slice(1);if(h&&h!=tab&&V[h]){tab=h;render()}};
+
+function modal(html){const d=$("#dlg");d.innerHTML=html;d.showModal()}
+function close_(){$("#dlg").close()}
+
+const V={
+dash(){
+ const d=now.getDay(),k=iso(now),st={H:0,S:0,I:0,A:0};
+ D.siswa.forEach(s=>{const v=(D.hadir[k]||{})[s.nipd];if(v=="✓")st.H++;else if(v&&st[v]!=null)st[v]++});
+ const j=D.jurnal.filter(x=>x.tgl==k);
+ return `<div class="top"><h1>Dashboard Utama</h1><span class="badge">${tgl(now)}</span></div>
+ <p style="color:var(--mut)">Selamat datang kembali di LOGIKELAS. Berikut ringkasan aktivitas dan administrasi kelas Anda hari ini.</p>
+ <div class="grid">
+ <div class="card"><h3 style="color:var(--pri)">Jadwal Pelajaran Hari Ini</h3>${(D.jadwal[d]||[]).map((m,i)=>`<div class="row"><span class="no">${i+1}</span>${esc(m)}</div>`).join("")||'<div class="row" style="color:var(--mut)">Tidak ada jadwal hari ini.</div>'}</div>
+ <div class="card g"><h3 style="color:var(--ok)">Petugas Piket Hari Ini</h3>${(D.piket[d]||[]).map(p=>`<div class="row">👤 ${esc(p)}</div>`).join("")||'<div class="row" style="color:var(--mut)">Tidak ada piket hari ini.</div>'}</div>
+ <div class="card y"><h3>Rekap Presensi Hari Ini</h3><div class="stat"><div><b style="background:var(--ok)">${st.H}</b>Hadir</div><div><b style="background:var(--cy)">${st.S}</b>Sakit</div><div><b style="background:var(--yel)">${st.I}</b>Izin</div><div><b style="background:var(--red)">${st.A}</b>Alpa</div></div></div>
+ <div class="card c"><h3>Jurnal Mengajar Hari Ini</h3>${j.map(x=>`<div class="row"><b>${esc(x.mapel)}:</b> ${esc(x.materi)}</div>`).join("")||'<div class="row" style="color:var(--mut)">Belum ada jurnal. Isi di menu Jurnal Mengajar.</div>'}</div>
+ </div>`},
+
+struk(){return `<div class="top"><h1>Struktur Organisasi Kelas</h1><button class="btn ok np" onclick="editStruk()">+ Tambah Jabatan</button></div>
+ <div class="card"><table><thead><tr><th>Jabatan</th><th>Nama</th><th class="np"></th></tr></thead><tbody>${D.struktur.map((s,i)=>`<tr><td class="l">${esc(s[0])}</td><td class="l">${esc(s[1])}</td><td class="np"><button class="btn red" onclick="D.struktur.splice(${i},1);save();render()">Hapus</button></td></tr>`).join("")}</tbody></table></div>`},
+jadwal(){const ds=[1,2,3,4,5];
+ return `<div class="top"><h1>Jadwal & Piket</h1></div><div class="card sc"><table><thead><tr><th>Hari</th><th>Jadwal Pelajaran (pisahkan dengan koma)</th><th>Petugas Piket (pisahkan dengan koma)</th></tr></thead><tbody>${ds.map(d=>`<tr><td><b>${HARI[d]}</b></td><td><input style="width:100%;min-width:260px" value="${esc((D.jadwal[d]||[]).join(", "))}" onchange="D.jadwal[${d}]=splitC(this.value);save()"></td><td><input style="width:100%;min-width:220px" value="${esc((D.piket[d]||[]).join(", "))}" onchange="D.piket[${d}]=splitC(this.value);save()"></td></tr>`).join("")}</tbody></table><p style="color:var(--mut);font-size:13px">Perubahan tersimpan otomatis dan tampil di Dashboard.</p></div>`},
+bio(){return `<div class="top"><h1>Biodata Siswa</h1><span class="np"><button class="btn ok" onclick="editSiswa()">+ Tambah Siswa</button> <button class="btn red" onclick="print()">Cetak</button></span></div>
+ <div class="card sc">${head("DATA SISWA")}<table><thead><tr><th>No</th><th>NIPD</th><th>Nama</th><th>JK</th><th>NISN</th><th class="np"></th></tr></thead><tbody>${D.siswa.map((s,i)=>`<tr><td>${i+1}</td><td>${esc(s.nipd)}</td><td class="l">${esc(s.nama)}</td><td>${s.jk}</td><td>${esc(s.nisn)}</td><td class="np"><button class="btn gr" onclick="editSiswa(${i})">Ubah</button> <button class="btn red" onclick="delSiswa(${i})">Hapus</button></td></tr>`).join("")}</tbody></table></div>`},
+hadir(){const n=new Date(thn,bln+1,0).getDate(),days=[...Array(n).keys()].map(i=>i+1);
+ const opt=(a,sel)=>a.map((x,i)=>`<option value="${i}" ${i==sel?"selected":""}>${x}</option>`).join("");
+ const yrs=[thn-1,thn,thn+1];
+ return `<div class="top"><h1>Daftar Hadir Bulanan</h1><span class="np"><button class="btn ok" onclick="hadirHari()">Isi Hadir Hari Ini</button> <button class="btn red" onclick="print()">Cetak Lembar Presensi</button></span></div>
+ <div class="card np"><div class="f"><div><label>Pilih Bulan:</label><select onchange="bln=+this.value;render()">${opt(BLN,bln)}</select></div><div><label>Pilih Tahun:</label><select onchange="thn=+this.value;render()">${yrs.map(y=>`<option ${y==thn?"selected":""}>${y}</option>`).join("")}</select></div></div><p style="color:var(--mut);font-size:13px;margin:10px 0 0">Klik sel untuk mengganti status: kosong → ✓ → S (sakit) → I (izin) → A (alpa).</p></div>
+ <div class="card sc">${head("DAFTAR HADIR SISWA")}<table><thead><tr><th rowspan="2">No</th><th rowspan="2">Nama</th><th rowspan="2">NIS/NIPD</th><th rowspan="2">JK</th><th colspan="${n}">Tanggal</th><th colspan="4">Jumlah</th></tr><tr>${days.map(d=>`<th>${d}</th>`).join("")}<th>S</th><th>I</th><th>A</th><th>H</th></tr></thead><tbody>${D.siswa.map((s,i)=>{let c={S:0,I:0,A:0,"✓":0};
+ const cells=days.map(d=>{const v=((D.hadir[thn+"-"+String(bln+1).padStart(2,"0")+"-"+String(d).padStart(2,"0")]||{})[s.nipd])||"";if(c[v]!=null)c[v]++;const w=new Date(thn,bln,d).getDay()%6==0;return `<td class="at" style="${w?"background:#8882":""}" onclick="tg(${thn},${bln},${d},'${s.nipd}')">${v}</td>`}).join("");
+ return `<tr><td>${i+1}</td><td class="l">${esc(s.nama)}</td><td>${esc(s.nipd)}</td><td>${s.jk}</td>${cells}<td>${c.S}</td><td>${c.I}</td><td>${c.A}</td><td>${c["✓"]}</td></tr>`}).join("")}</tbody></table></div>`},
+nilai(){const N=D.nilai[mp]||{};
+ return `<div class="top"><h1>Manajemen Nilai Siswa</h1><span class="np"><button class="btn red" onclick="print()">Cetak Rekap</button></span></div>
+ <div class="card np"><label>Filter Mapel:</label><select onchange="mp=this.value;render()">${MAPEL.map(m=>`<option ${m==mp?"selected":""}>${m}</option>`).join("")}</select><p style="color:var(--mut);font-size:13px;margin:10px 0 0">Ketik nilai 0–100 langsung di tabel. Rata-rata dihitung otomatis.</p></div>
+ <div class="card sc">${head("REKAPITULASI CAPAIAN NILAI SISWA")}<div class="tt" style="margin-top:-10px"><b style="color:var(--pri)">MAPEL: ${mp.toUpperCase()}</b></div>
+ <table><thead><tr><th>No</th><th>NIPD</th><th>Nama Siswa</th>${KOL.map(k=>`<th>${k}</th>`).join("")}<th>Rata-rata</th></tr></thead><tbody>${D.siswa.map((s,i)=>{const r=N[s.nipd]||[];const v=r.filter(x=>x!==""&&x!=null).map(Number);const av=v.length?(v.reduce((a,b)=>a+b,0)/v.length).toFixed(1):"-";
+ return `<tr><td>${i+1}</td><td>${esc(s.nipd)}</td><td class="l">${esc(s.nama)}</td>${KOL.map((k,j)=>`<td><input class="num" type="number" min="0" max="100" value="${r[j]??""}" onchange="setN('${s.nipd}',${j},this.value)"></td>`).join("")}<td><b>${av}</b></td></tr>`}).join("")}</tbody></table></div>`},
+jurnal(){return `<div class="top"><h1>Jurnal Mengajar</h1><button class="btn ok np" onclick="addJurnal()">+ Tambah Jurnal</button></div>
+ <div class="card sc"><table><thead><tr><th>Tanggal</th><th>Mapel</th><th>Materi / Kegiatan</th><th>Catatan</th><th class="np"></th></tr></thead><tbody>${D.jurnal.slice().reverse().map((x,i)=>`<tr><td>${x.tgl}</td><td>${esc(x.mapel)}</td><td class="l" style="white-space:normal">${esc(x.materi)}</td><td class="l" style="white-space:normal">${esc(x.cat||"-")}</td><td class="np"><button class="btn red" onclick="D.jurnal.splice(${D.jurnal.length-1-i},1);save();render()">Hapus</button></td></tr>`).join("")||'<tr><td colspan="5" style="color:var(--mut)">Belum ada jurnal. Klik “Tambah Jurnal” untuk mulai mencatat.</td></tr>'}</tbody></table></div>`},
+bk(){return `<div class="top"><h1>Bimbingan & Konseling</h1><button class="btn ok np" onclick="addBK()">+ Catat Bimbingan</button></div>
+ <div class="card sc"><table><thead><tr><th>Tanggal</th><th>Siswa</th><th>Permasalahan</th><th>Tindak Lanjut</th><th class="np"></th></tr></thead><tbody>${D.bk.map((x,i)=>`<tr><td>${x.tgl}</td><td class="l">${esc(x.siswa)}</td><td class="l" style="white-space:normal">${esc(x.masalah)}</td><td class="l" style="white-space:normal">${esc(x.tl||"-")}</td><td class="np"><button class="btn red" onclick="D.bk.splice(${i},1);save();render()">Hapus</button></td></tr>`).join("")||'<tr><td colspan="5" style="color:var(--mut)">Belum ada catatan bimbingan.</td></tr>'}</tbody></table></div>`}
+};
+const splitC=v=>v.split(",").map(x=>x.trim()).filter(Boolean);
+const NX={"":"✓","✓":"S",S:"I",I:"A",A:""};
+function tg(y,m,d,id){const k=y+"-"+String(m+1).padStart(2,"0")+"-"+String(d).padStart(2,"0");D.hadir[k]=D.hadir[k]||{};D.hadir[k][id]=NX[D.hadir[k][id]||""];save();render()}
+function hadirHari(){const k=iso(now);D.hadir[k]=D.hadir[k]||{};D.siswa.forEach(s=>{if(!D.hadir[k][s.nipd])D.hadir[k][s.nipd]="✓"});bln=now.getMonth();thn=now.getFullYear();save();render()}
+function setN(id,j,v){D.nilai[mp]=D.nilai[mp]||{};const r=D.nilai[mp][id]=D.nilai[mp][id]||[];r[j]=v===""?"":Math.max(0,Math.min(100,+v));save();render()}
+function delSiswa(i){if(!confirm("")&&false)return;modal(`<h3>Hapus siswa?</h3><p>${esc(D.siswa[i].nama)} akan dihapus dari daftar.</p><div class="f"><button class="btn red" onclick="D.siswa.splice(${i},1);save();close_();render()">Hapus</button><button class="btn gr" onclick="close_()">Batal</button></div>`)}
+function editSiswa(i){const s=i==null?{nama:"",nipd:"",jk:"L",nisn:""}:D.siswa[i];
+ modal(`<h3>${i==null?"Tambah":"Ubah"} Siswa</h3><div style="display:grid;gap:10px"><div><label>Nama</label><input id="a1" style="width:100%" value="${esc(s.nama)}"></div><div><label>NIPD</label><input id="a2" style="width:100%" value="${esc(s.nipd)}"></div><div><label>Jenis Kelamin</label><select id="a3"><option ${s.jk=="L"?"selected":""}>L</option><option ${s.jk=="P"?"selected":""}>P</option></select></div><div><label>NISN</label><input id="a4" style="width:100%" value="${esc(s.nisn)}"></div><div class="f"><button class="btn ok" onclick="saveSiswa(${i})">Simpan</button><button class="btn gr" onclick="close_()">Batal</button></div></div>`)}
+function saveSiswa(i){const o={nama:$("#a1").value.trim().toUpperCase(),nipd:$("#a2").value.trim(),jk:$("#a3").value,nisn:$("#a4").value.trim()};if(!o.nama||!o.nipd){$("#a1").focus();return}
+ if(i==null)D.siswa.push(o);else D.siswa[i]=o;save();close_();render()}
+function editStruk(){modal(`<h3>Tambah Jabatan</h3><div style="display:grid;gap:10px"><div><label>Jabatan</label><input id="a1" style="width:100%"></div><div><label>Nama</label><input id="a2" style="width:100%"></div><div class="f"><button class="btn ok" onclick="if($('#a1').value){D.struktur.push([$('#a1').value,$('#a2').value]);save();close_();render()}">Simpan</button><button class="btn gr" onclick="close_()">Batal</button></div></div>`)}
+function addJurnal(){modal(`<h3>Tambah Jurnal Mengajar</h3><div style="display:grid;gap:10px"><div><label>Tanggal</label><input id="a1" type="date" value="${iso(now)}"></div><div><label>Mapel</label><select id="a2">${MAPEL.map(m=>`<option>${m}</option>`).join("")}</select></div><div><label>Materi / Kegiatan</label><textarea id="a3" rows="3" style="width:100%"></textarea></div><div><label>Catatan</label><input id="a4" style="width:100%"></div><div class="f"><button class="btn ok" onclick="if($('#a3').value.trim()){D.jurnal.push({tgl:$('#a1').value,mapel:$('#a2').value,materi:$('#a3').value,cat:$('#a4').value});save();close_();render()}">Simpan jurnal</button><button class="btn gr" onclick="close_()">Batal</button></div></div>`)}
+function addBK(){modal(`<h3>Catat Bimbingan</h3><div style="display:grid;gap:10px"><div><label>Tanggal</label><input id="a1" type="date" value="${iso(now)}"></div><div><label>Siswa</label><select id="a2">${D.siswa.map(s=>`<option>${esc(s.nama)}</option>`).join("")}</select></div><div><label>Permasalahan</label><textarea id="a3" rows="3" style="width:100%"></textarea></div><div><label>Tindak Lanjut</label><input id="a4" style="width:100%"></div><div class="f"><button class="btn ok" onclick="if($('#a3').value.trim()){D.bk.push({tgl:$('#a1').value,siswa:$('#a2').value,masalah:$('#a3').value,tl:$('#a4').value});save();close_();render()}">Simpan catatan</button><button class="btn gr" onclick="close_()">Batal</button></div></div>`)}
+if(!V[tab])tab="dash";render();
+</script>
+</body>
+</html>
